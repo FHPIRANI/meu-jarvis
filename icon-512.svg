@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#000d1a"/>
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#003366" stroke-width="4"/>
+  <circle cx="256" cy="256" r="155" fill="none" stroke="#0055aa" stroke-width="3"/>
+  <circle cx="256" cy="256" r="105" fill="#001833" stroke="#00aaff" stroke-width="4"/>
+  <circle cx="256" cy="256" r="60" fill="#000d1a" stroke="#0088ff" stroke-width="3"/>
+  <circle cx="256" cy="256" r="24" fill="#00ccff"/>
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#0044aa" stroke-width="2" stroke-dasharray="12 16" opacity="0.5"/>
+  <text x="256" y="460" text-anchor="middle" font-family="monospace" font-size="28" fill="#004488" letter-spacing="8">JARVIS</text>
+</svg>

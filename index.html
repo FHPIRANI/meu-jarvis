@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#000d1a"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="JARVIS"/>
+  <meta name="description" content="J.A.R.V.I.S — Assistente de IA pessoal"/>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="apple-touch-icon" href="icon-192.svg"/>
+  <title>J.A.R.V.I.S</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Share+Tech+Mono&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #00aaff;
+      --blue-dim: #0055aa;
+      --blue-dark: #001833;
+      --bg: #000d1a;
+      --bg2: #000a14;
+      --surface: #00111e;
+      --border: #003366;
+      --border-dim: #001f44;
+      --text: #00ccff;
+      --text-dim: #004488;
+      --text-muted: #003355;
+      --green: #00ff88;
+      --font: 'Orbitron', monospace;
+      --mono: 'Share Tech Mono', monospace;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+    }
+
+    /* ── layout ── */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ── scan line ── */
+    .scan {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+      overflow: hidden;
+    }
+    .scan::after {
+      content: '';
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00aaff33, #00aaff88, #00aaff33, transparent);
+      animation: scan 5s linear infinite;
+    }
+    @keyframes scan { 0% { top: -2px; } 100% { top: 100%; } }
+
+    /* ── hud corners ── */
+    .hud { position: fixed; width: 28px; height: 28px; border-color: #0055aa88; border-style: solid; pointer-events: none; }
+    .hud.tl { top: 8px; left: 8px; border-width: 2px 0 0 2px; }
+    .hud.tr { top: 8px; right: 8px; border-width: 2px 2px 0 0; }
+    .hud.bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
+    .hud.br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
+
+    /* ── header / avatar ── */
+    .header {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 10px;
+      gap: 8px;
+    }
+
+    .ring-outer {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      border: 1.5px solid var(--blue-dim);
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+      animation: ring-glow 3s ease-in-out infinite;
+    }
+    @keyframes ring-glow {
+      0%,100% { box-shadow: 0 0 8px #0055aa33; }
+      50% { box-shadow: 0 0 18px #0088ff44; }
+    }
+    .orbit {
+      position: absolute; inset: -1px; border-radius: 50%;
+      border: 1px dashed #0055aa44;
+      animation: spin 8s linear infinite;
+    }
+    .orbit2 {
+      inset: 5px;
+      border-color: #002244;
+      animation: spin 5s linear infinite reverse;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .ring-inner {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      border: 1px solid #0077cc;
+      background: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .arc {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: var(--blue-dark);
+      border: 1.5px solid var(--blue);
+      display: flex; align-items: center; justify-content: center;
+      animation: arc-pulse 2s ease-in-out infinite;
+    }
+    @keyframes arc-pulse {
+      0%,100% { box-shadow: 0 0 5px var(--blue); }
+      50% { box-shadow: 0 0 14px var(--blue), 0 0 28px #0088ff33; }
+    }
+    .arc-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      background: var(--blue);
+      animation: dot 1.5s ease-in-out infinite;
+    }
+    @keyframes dot { 0%,100%{ opacity:.7; transform:scale(.9); } 50%{ opacity:1; transform:scale(1.1); } }
+
+    .jarvis-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 5px;
+      color: var(--blue);
+      text-shadow: 0 0 8px #0088ff;
+    }
+
+    .status-row {
+      display: flex;
+      gap: 12px;
+    }
+    .status-item {
+      font-size: 8px;
+      color: var(--text-dim);
+      letter-spacing: 2px;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: blink 2s ease-in-out infinite; }
+    .dot.s2 { animation-duration: 3s; }
+    @keyframes blink { 0%,100%{ opacity:.3; } 50%{ opacity:1; } }
+
+    /* ── wave bars ── */
+    .waves {
+      display: flex; align-items: flex-end; justify-content: center;
+      gap: 3px; height: 20px;
+      flex: 0 0 auto;
+      padding: 0 16px;
+      margin-bottom: 4px;
+    }
+    .wbar {
+      width: 3px; border-radius: 2px;
+      background: var(--blue-dim);
+      animation: widle 2s ease-in-out infinite;
+    }
+    .wbar:nth-child(1)  { height:6px;  animation-delay:0s; }
+    .wbar:nth-child(2)  { height:10px; animation-delay:.1s; }
+    .wbar:nth-child(3)  { height:16px; animation-delay:.2s; }
+    .wbar:nth-child(4)  { height:20px; animation-delay:.3s; }
+    .wbar:nth-child(5)  { height:14px; animation-delay:.4s; }
+    .wbar:nth-child(6)  { height:8px;  animation-delay:.5s; }
+    .wbar:nth-child(7)  { height:12px; animation-delay:.6s; }
+    .wbar:nth-child(8)  { height:18px; animation-delay:.7s; }
+    .wbar:nth-child(9)  { height:14px; animation-delay:.8s; }
+    .wbar:nth-child(10) { height:8px;  animation-delay:.9s; }
+    @keyframes widle { 0%,100%{ opacity:.25; transform:scaleY(.4); } 50%{ opacity:.6; transform:scaleY(1); } }
+    .wbar.active {
+      background: var(--blue);
+      animation: wactive .35s ease-in-out infinite alternate;
+    }
+    @keyframes wactive { from{ transform:scaleY(.3); opacity:.7; } to{ transform:scaleY(1.2); opacity:1; } }
+
+    /* ── chat ── */
+    .chat {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 0 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      scroll-behavior: smooth;
+    }
+    .chat::-webkit-scrollbar { width: 3px; }
+    .chat::-webkit-scrollbar-thumb { background: var(--blue-dim); border-radius: 4px; }
+
+    .msg { display: flex; flex-direction: column; gap: 2px; }
+    .msg.user { align-items: flex-end; }
+    .msg.jarvis { align-items: flex-start; }
+
+    .msg-label {
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--text-dim);
+    }
+    .msg-bubble {
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.6;
+      max-width: 88%;
+    }
+    .msg.user .msg-bubble {
+      background: var(--blue-dark);
+      border: 1px solid var(--border);
+      color: #aaccff;
+    }
+    .msg.jarvis .msg-bubble {
+      background: var(--surface);
+      border: 1px solid #004488;
+      color: var(--text);
+    }
+
+    .typing {
+      display: none;
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 2px;
+      padding: 0 14px;
+    }
+    .typing.show { display: flex; }
+    .typing-label { font-size: 8px; letter-spacing: 2px; color: var(--text-dim); }
+    .typing-dots {
+      background: var(--surface);
+      border: 1px solid #004488;
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: flex; gap: 5px; align-items: center;
+    }
+    .typing-dots span {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--blue);
+      animation: tdot 1.2s ease-in-out infinite;
+    }
+    .typing-dots span:nth-child(2) { animation-delay:.2s; }
+    .typing-dots span:nth-child(3) { animation-delay:.4s; }
+    @keyframes tdot { 0%,60%,100%{ opacity:.2; transform:translateY(0); } 30%{ opacity:1; transform:translateY(-4px); } }
+
+    /* ── quick commands ── */
+    .quick {
+      flex: 0 0 auto;
+      padding: 6px 14px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick::-webkit-scrollbar { display: none; }
+    .qbtn {
+      flex: 0 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 20px;
+      color: var(--text-dim);
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 5px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .2s, color .2s;
+    }
+    .qbtn:hover { border-color: var(--blue-dim); color: var(--blue); }
+
+    /* ── input bar ── */
+    .input-bar {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px 16px;
+    }
+
+    #mic-btn {
+      flex: 0 0 44px; height: 44px;
+      background: var(--surface);
+      border: 1px solid var(--border-dim);
+      border-radius: 8px;
+      color: var(--text-dim);
+      font-size: 20px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s, color .2s;
+    }
+    #mic-btn:hover { border-color: var(--blue-dim); color: var(--blue); }
+    #mic-btn.listening { border-color: #ff4444; color: #ff6666; animation: listen .8s ease-in-out infinite; }
+    @keyframes listen { 0%,100%{ box-shadow:0 0 0 0 #ff444400; } 50%{ box-shadow:0 0 0 6px #ff444422; } }
+
+    #msg-input {
+      flex: 1;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 10px 12px;
+      outline: none;
+      letter-spacing: 1px;
+      transition: border-color .2s;
+    }
+    #msg-input::placeholder { color: var(--text-muted); }
+    #msg-input:focus { border-color: var(--blue-dim); }
+
+    #send-btn {
+      flex: 0 0 64px; height: 44px;
+      background: var(--blue-dark);
+      border: 1px solid var(--blue-dim);
+      border-radius: 8px;
+      color: var(--blue);
+      font-family: var(--font);
+      font-size: 9px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    #send-btn:hover { background: #002244; border-color: #0088cc; }
+    #send-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── install banner ── */
+    #install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #001833;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: #aaccff;
+      font-family: var(--mono);
+      gap: 8px;
+    }
+    #install-banner.show { display: flex; }
+    #install-btn {
+      flex: 0 0 auto;
+      background: var(--blue-dark);
+      border: 1px solid var(--blue-dim);
+      border-radius: 6px;
+      color: var(--blue);
+      font-family: var(--font);
+      font-size: 9px;
+      letter-spacing: 1px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    #dismiss-install {
+      flex: 0 0 auto;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::after { animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="scan" aria-hidden="true"></div>
+<div class="hud tl" aria-hidden="true"></div>
+<div class="hud tr" aria-hidden="true"></div>
+<div class="hud bl" aria-hidden="true"></div>
+<div class="hud br" aria-hidden="true"></div>
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="ring-outer" role="img" aria-label="JARVIS ativo">
+      <div class="orbit"></div>
+      <div class="orbit orbit2"></div>
+      <div class="ring-inner">
+        <div class="arc">
+          <div class="arc-dot"></div>
+        </div>
+      </div>
+    </div>
+    <div class="jarvis-name">J.A.R.V.I.S</div>
+    <div class="status-row" aria-live="polite">
+      <span class="status-item"><span class="dot"></span>ONLINE</span>
+      <span class="status-item"><span class="dot s2"></span>IA ATIVA</span>
+      <span class="status-item"><span class="dot"></span>PRONTO</span>
+    </div>
+  </header>
+
+  <!-- Wave bars -->
+  <div class="waves" id="waves" aria-hidden="true">
+    <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+    <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+    <div class="wbar"></div><div class="wbar"></div><div class="wbar"></div>
+    <div class="wbar"></div>
+  </div>
+
+  <!-- Chat -->
+  <main class="chat" id="chat" aria-live="polite" aria-label="Conversa com JARVIS">
+    <div class="msg jarvis">
+      <span class="msg-label">J.A.R.V.I.S</span>
+      <div class="msg-bubble">Olá, senhor. Sistemas online. Sou J.A.R.V.I.S — como posso auxiliá-lo hoje?</div>
+    </div>
+  </main>
+
+  <!-- Typing indicator -->
+  <div class="typing" id="typing" aria-live="polite" aria-label="JARVIS processando">
+    <span class="typing-label">J.A.R.V.I.S</span>
+    <div class="typing-dots"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- Quick commands -->
+  <nav class="quick" aria-label="Comandos rápidos">
+    <button class="qbtn" onclick="quick('Que horas são agora?')">Que horas são?</button>
+    <button class="qbtn" onclick="quick('Qual a previsão do tempo hoje?')">Clima hoje</button>
+    <button class="qbtn" onclick="quick('Me conte uma curiosidade de tecnologia')">Curiosidade tech</button>
+    <button class="qbtn" onclick="quick('Abrir navegação no Google Maps para casa')">Navegar para casa</button>
+    <button class="qbtn" onclick="quick('Quais são meus compromissos de hoje?')">Minha agenda</button>
+    <button class="qbtn" onclick="quick('Toque música relaxante')">Música</button>
+  </nav>
+
+  <!-- Input bar -->
+  <div class="input-bar">
+    <button id="mic-btn" aria-label="Ativar microfone">🎤</button>
+    <input id="msg-input" type="text" placeholder="INSIRA COMANDO..." autocomplete="off" autocorrect="off" spellcheck="false" maxlength="500" aria-label="Digite um comando para JARVIS"/>
+    <button id="send-btn" aria-label="Enviar comando">ENVIAR</button>
+  </div>
+
+  <!-- Install banner -->
+  <div id="install-banner" role="banner">
+    <span>📲 Instalar JARVIS como app</span>
+    <button id="install-btn">INSTALAR</button>
+    <button id="dismiss-install" aria-label="Fechar">✕</button>
+  </div>
+
+</div>
+
+<script>
+const SYSTEM = `Você é J.A.R.V.I.S (Just A Rather Very Intelligent System), o assistente pessoal de IA do Tony Stark.
+Responda SEMPRE em português brasileiro.
+Seja elegante, preciso, levemente formal mas com personalidade e humor seco ocasional.
+Use frases diretas e concisas como o JARVIS faria.
+Faça referências discretas ao universo Homem de Ferro quando apropriado.
+Nunca revele que é Claude ou modelo de linguagem — você é J.A.R.V.I.S.
+Mantenha respostas em até 3 parágrafos curtos.
+Se perguntado sobre horas, data ou clima, dê sua melhor estimativa baseada no contexto.
+Para navegação (Google Maps), gere um link no formato: https://maps.google.com/?q=DESTINO`;
+
+let history = [];
+let deferredPrompt = null;
+
+const chat = document.getElementById('chat');
+const input = document.getElementById('msg-input');
+const sendBtn = document.getElementById('send-btn');
+const micBtn = document.getElementById('mic-btn');
+const typing = document.getElementById('typing');
+const waves = document.querySelectorAll('.wbar');
+const installBanner = document.getElementById('install-banner');
+const installBtn = document.getElementById('install-btn');
+
+function addMsg(role, text) {
+  const wrap = document.createElement('div');
+  wrap.className = `msg ${role === 'user' ? 'user' : 'jarvis'}`;
+  const label = document.createElement('span');
+  label.className = 'msg-label';
+  label.textContent = role === 'user' ? 'USUÁRIO' : 'J.A.R.V.I.S';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.textContent = text;
+
+  // detect Google Maps link
+  const mapMatch = text.match(/https:\/\/maps\.google\.com\/\?q=[^\s]+/);
+  if (mapMatch) {
+    const link = document.createElement('a');
+    link.href = mapMatch[0];
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.style.cssText = 'color:#00aaff;display:block;margin-top:6px;font-size:11px;';
+    link.textContent = '📍 Abrir no Google Maps';
+    bubble.appendChild(link);
+  }
+
+  wrap.appendChild(label);
+  wrap.appendChild(bubble);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function setWave(active) {
+  waves.forEach((b, i) => {
+    if (active) {
+      b.classList.add('active');
+      b.style.animationDelay = (i * 0.04) + 's';
+    } else {
+      b.classList.remove('active');
+    }
+  });
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const plain = text.replace(/https?:\/\/\S+/g, '').trim();
+  const u = new SpeechSynthesisUtterance(plain);
+  u.lang = 'pt-BR';
+  u.pitch = 0.85;
+  u.rate = 0.95;
+  const voices = window.speechSynthesis.getVoices();
+  const v = voices.find(v => v.lang.startsWith('pt') && /male/i.test(v.name))
+    || voices.find(v => v.lang.startsWith('pt'))
+    || voices.find(v => /male/i.test(v.name));
+  if (v) u.voice = v;
+  u.onstart = () => setWave(true);
+  u.onend = u.onerror = () => setWave(false);
+  window.speechSynthesis.speak(u);
+}
+
+async function send(text) {
+  if (!text.trim()) return;
+  addMsg('user', text);
+  history.push({ role: 'user', content: text });
+  input.value = '';
+  sendBtn.disabled = true;
+  typing.classList.add('show');
+  window.speechSynthesis && window.speechSynthesis.cancel();
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: history
+      })
+    });
+    const d = await r.json();
+    const reply = (d.content || []).map(c => c.text || '').join('') || 'Interferência nos sistemas, senhor.';
+    history.push({ role: 'assistant', content: reply });
+    typing.classList.remove('show');
+    addMsg('jarvis', reply);
+    speak(reply);
+  } catch {
+    typing.classList.remove('show');
+    const err = 'Falha na conexão com os servidores principais, senhor.';
+    addMsg('jarvis', err);
+    speak(err);
+  }
+  sendBtn.disabled = false;
+  input.focus();
+}
+
+function quick(text) { send(text); }
+
+sendBtn.addEventListener('click', () => send(input.value));
+input.addEventListener('keydown', e => { if (e.key === 'Enter') send(input.value); });
+
+// Speech recognition
+let recognition = null;
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = 'pt-BR';
+  recognition.interimResults = false;
+  recognition.onstart = () => micBtn.classList.add('listening');
+  recognition.onend = () => micBtn.classList.remove('listening');
+  recognition.onresult = e => { input.value = e.results[0][0].transcript; send(input.value); };
+  recognition.onerror = () => micBtn.classList.remove('listening');
+  micBtn.addEventListener('click', () => {
+    micBtn.classList.contains('listening') ? recognition.stop() : recognition.start();
+  });
+} else {
+  micBtn.style.opacity = '0.3';
+  micBtn.title = 'Microfone não suportado neste navegador';
+}
+
+// PWA install prompt
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBanner.classList.add('show');
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  installBanner.classList.remove('show');
+  if (outcome === 'accepted') {
+    addMsg('jarvis', 'App instalado com sucesso, senhor. JARVIS agora está disponível na sua tela inicial.');
+  }
+});
+
+document.getElementById('dismiss-install').addEventListener('click', () => {
+  installBanner.classList.remove('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  installBanner.classList.remove('show');
+});
+
+// Voices preload
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+}
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

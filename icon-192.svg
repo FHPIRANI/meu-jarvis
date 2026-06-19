@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" fill="#000d1a"/>
+  <!-- Outer ring -->
+  <circle cx="96" cy="96" r="72" fill="none" stroke="#003366" stroke-width="2"/>
+  <!-- Middle ring -->
+  <circle cx="96" cy="96" r="54" fill="none" stroke="#0055aa" stroke-width="1.5"/>
+  <!-- Arc reactor core -->
+  <circle cx="96" cy="96" r="36" fill="#001833" stroke="#00aaff" stroke-width="2"/>
+  <!-- Inner glow circle -->
+  <circle cx="96" cy="96" r="18" fill="#000d1a" stroke="#0088ff" stroke-width="1.5"/>
+  <!-- Center dot -->
+  <circle cx="96" cy="96" r="8" fill="#00ccff"/>
+  <!-- Orbit dashes -->
+  <circle cx="96" cy="96" r="72" fill="none" stroke="#0044aa" stroke-width="1" stroke-dasharray="6 8" opacity="0.5"/>
+  <!-- Letter J hint -->
+  <text x="96" y="170" text-anchor="middle" font-family="monospace" font-size="11" fill="#004488" letter-spacing="3">JARVIS</text>
+</svg>
